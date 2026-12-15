@@ -116,6 +116,11 @@ warp_is_ipv4
 warp_endpoint_host
 warp_resolve_ipv4
 warp_endpoint_prefer_ipv4
+# 2026-12-16 socks5 协议（lib/socks5.sh + lib/client-socks5.sh）
+gen_socks5_pass
+proto_wizard_socks5
+gen_client_mihomo_socks5
+gen_client_singbox_socks5
 
 # === ALLOW_CHANGED：函数体相对拆分前基线被改动（有意）的函数 ===
 --- CHANGED ---

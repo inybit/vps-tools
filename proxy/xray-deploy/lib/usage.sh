@@ -35,7 +35,7 @@ xray-deploy ${VERSION} — Xray 一键部署/管理（vps-tools 生态）
                                    带版本=切换/回退到指定内核版本，允许降级
                                    例: sudo xray-deploy upgrade v26.7.28
   sudo xray-deploy status|restart|uninstall
-  sudo xray-deploy protocol add|remove|edit|list   多协议管理（vless-reality / vless-xhttp-reality / vless-xhttp / vless-xhttp3-nginx / hysteria2 / ss2022）
+  sudo xray-deploy protocol add|remove|edit|list   多协议管理（vless-reality / vless-xhttp-reality / vless-xhttp / vless-xhttp3-nginx / hysteria2 / ss2022 / socks5）
   xray-deploy chain show|setup|import|export|test|remove
                                    中转 + 落地（链式代理）管理
   xray-deploy warp setup|show|test|remove
@@ -68,6 +68,10 @@ xray-deploy ${VERSION} — Xray 一键部署/管理（vps-tools 生态）
                  ⚠️ 定位=【中转机 → 落地机】一跳（境外↔境外）。**不要用于出境段**
                     （SS2022 无 TLS 外观，主动探测特征明显，跨境会被风控；出境请用 REALITY）
                  用于 xray-deploy chain 链路；密钥 32 字节 base64（openssl rand -base64 32）
+  socks5         SOCKS5 标准 socks 代理（TCP+UDP，Xray inbound 协议名 socks）
+                 兼容 SOCKS4/4a/5 + HTTP；认证方式 password（默认，用户名+密码）或 noauth
+                 ⚠️ 无传输加密（Xray 官方：不适宜经公网中传输）→ 仅本机/内网/跳板用途
+                    出境段请用 REALITY；本协议不参与 chain 落地
 
 中转 + 落地（链式代理）:
   架构:  客户端 ──[REALITY]──→ 中转机 ──[SS2022]──→ 落地机 ──→ 目标

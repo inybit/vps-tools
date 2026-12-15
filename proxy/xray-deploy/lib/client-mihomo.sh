@@ -160,6 +160,7 @@ gen_client_mihomo() {  # $1=type 其余参数透传
     vless-xhttp3-nginx) gen_client_mihomo_vless_xhttp3_nginx "$@" ;;
     hysteria2) gen_client_mihomo_hysteria2 "$@" ;;
     ss2022) gen_client_mihomo_ss2022 "$@" ;;
+    socks5) gen_client_mihomo_socks5 "$@" ;;
     *) die "未实现的客户端生成: ${type}" ;;
   esac
 }

@@ -20,6 +20,8 @@ proto_edit() {
     echo "  2) 域名（客户端 SNI / nginx server_name，需同步更新 nginx 配置）"
   elif [[ "$type" == "hysteria2" ]]; then
     echo "  2) SNI/域名（重签证书）"
+  elif [[ "$type" == "socks5" ]]; then
+    echo "  2) 认证方式（password/noauth）"
   else
     echo "  2) 回落域名(SNI)"
   fi
@@ -27,6 +29,9 @@ proto_edit() {
     echo "  3) 重新生成密码"
     echo "  4) BRUTAL 带宽（回车清空禁用）"
     echo "  5) masquerade 伪装 URL（回车清空禁用）"
+  elif [[ "$type" == "socks5" ]]; then
+    echo "  3) 重新生成密码"
+    echo "  4) 开关 UDP（UDP ASSOCIATE）"
   else
     echo "  3) 重新生成 UUID"
     if [[ "$type" == "vless-xhttp-reality" || "$type" == "vless-xhttp3-nginx" ]]; then
@@ -95,6 +100,28 @@ proto_edit() {
           '.protocols = [.protocols[] | if .name==$n then (.domain=$domain | .cert_file=$cert_file | .key_file=$key_file
              | if $self == 1 then (.cert_self_signed=true | .cert_pin_sha256=$pin_hex | .cert_pin_pubkey_sha256=$pin_b64)
                else del(.cert_self_signed, .cert_pin_sha256, .cert_pin_pubkey_sha256) end) else . end]'
+      elif [[ "$type" == "socks5" ]]; then
+        # 认证方式：password ↔ noauth（切 noauth 时清空 username/password，避免留死数据）
+        local s5_auth s5_user s5_pass
+        read -r -p "认证方式 [password/noauth，当前 $(jq -r --arg n "$name" '.protocols[] | select(.name==$n) | .auth // "password"' "$STATE_FILE")]: " s5_auth
+        s5_auth="${s5_auth:-password}"
+        case "$s5_auth" in
+          password)
+            read -r -p "用户名 [默认 $(jq -r --arg n "$name" '.protocols[] | select(.name==$n) | .username // "socksuser"' "$STATE_FILE")]: " s5_user
+            s5_user="${s5_user:-$(jq -r --arg n "$name" '.protocols[] | select(.name==$n) | .username // "socksuser"' "$STATE_FILE")}"
+            [[ "$s5_user" =~ ^[a-zA-Z0-9_-]+$ ]] || die "用户名只允许字母数字_-"
+            read -r -p "密码 [回车保留当前]: " s5_pass
+            s5_pass="${s5_pass:-$(jq -r --arg n "$name" '.protocols[] | select(.name==$n) | .password // ""' "$STATE_FILE")}"
+            state_set --arg n "$name" --arg auth "$s5_auth" --arg u "$s5_user" --arg p "$s5_pass" \
+              '.protocols = [.protocols[] | if .name==$n then (.auth=$auth | .username=$u | .password=$p) else . end]'
+            ;;
+          noauth)
+            state_set --arg n "$name" --arg auth "$s5_auth" \
+              '.protocols = [.protocols[] | if .name==$n then (.auth=$auth | del(.username, .password)) else . end]'
+            log_warn "⚠️ noauth = 无认证，任何能连到该端口的人都能使用这个代理"
+            ;;
+          *) die "无效选择（password/noauth）" ;;
+        esac
       else
         local sni
         sni="$(select_fallback_domain)" || die "回落域名选择失败"
@@ -108,6 +135,12 @@ proto_edit() {
         password="$(openssl rand -base64 18 | tr -d '=+/' | head -c 24)"
         state_set --arg n "$name" --arg password "$password" \
           '.protocols = [.protocols[] | if .name==$n then .password=$password else . end]'
+      elif [[ "$type" == "socks5" ]]; then
+        local password
+        password="$(gen_socks5_pass)"
+        state_set --arg n "$name" --arg password "$password" \
+          '.protocols = [.protocols[] | if .name==$n then .password=$password else . end]'
+        log_info "新密码: ${password}"
       else
         local uuid
         uuid="$(gen_uuid)"
@@ -116,6 +149,23 @@ proto_edit() {
       fi
       ;;
     4)
+      if [[ "$type" == "socks5" ]]; then
+        # 开关 UDP（UDP ASSOCIATE）
+        local cur_udp new_udp yn
+        cur_udp="$(jq -r --arg n "$name" '.protocols[] | select(.name==$n) | .udp // false' "$STATE_FILE")"
+        if [[ "$cur_udp" == "true" ]]; then
+          read -r -p "当前 UDP 已开启，关闭？[y/N]: " yn
+          [[ "${yn,,}" == "y" ]] && new_udp=false || new_udp=true
+        else
+          read_input "当前 UDP 关闭，开启（UDP ASSOCIATE）？[y/N]: " yn
+          [[ "${yn,,}" == "y" ]] && new_udp=true || new_udp=false
+        fi
+        state_set --arg n "$name" --argjson udp "$new_udp" \
+          '.protocols = [.protocols[] | if .name==$n then .udp=$udp else . end]'
+        log_info "UDP 已设为 ${new_udp}（客户端片段需同步 udp 设置）"
+        rebuild_and_reload
+        return 0
+      fi
       if [[ "$type" == "vless-xhttp-reality" || "$type" == "vless-xhttp3-nginx" ]]; then
         local path
         read -r -p "新 XHTTP path [当前 $(jq -r --arg n "$name" '.protocols[] | select(.name==$n) | .path' "$STATE_FILE")]: " path
