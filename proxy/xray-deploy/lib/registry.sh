@@ -15,6 +15,7 @@ PROTO_REGISTRY=(
   "vless-xhttp3-nginx|VLESS-XHTTP3-NGINX (HTTP/3 + UDS)|xray"
   "hysteria2|Hysteria2 (hy2)|xray"
   "ss2022|SS2022 (shadowsocks 2022)|xray"
+  "socks5|SOCKS5 (标准 socks 代理，仅本机/内网/跳板)|xray"
 )
 
 proto_exists() {  # $1=name

@@ -160,6 +160,7 @@ gen_client_singbox() {  # $1=type 其余参数透传
     vless-xhttp3-nginx) gen_client_singbox_vless_xhttp3_nginx "$@" ;;
     hysteria2) gen_client_singbox_hysteria2 "$@" ;;
     ss2022) gen_client_singbox_ss2022 "$@" ;;
+    socks5) gen_client_singbox_socks5 "$@" ;;
     *) die "未实现的客户端生成: ${type}" ;;
   esac
 }

@@ -8,8 +8,8 @@ Xray 一键部署 / 管理：多协议注册表、回落域名双方向检测、
 | | |
 |---|---|
 | 域 | `proxy/` |
-| 版本 | `1.17.0` |
-| 结构 | 多文件（入口 + 35 lib） |
+| 版本 | `1.20.0` |
+| 结构 | 多文件（入口 + 38 lib） |
 | 依赖 | curl, unzip, jq, openssl |
 | 配置 | `/etc/xray-deploy/state.json`（600，**含私钥**） |
 | 服务 | systemd / OpenRC |
@@ -101,6 +101,7 @@ sudo xray-deploy upgrade            # 不带参数 = 升到最新（原行为，
 | `vless-xhttp3-nginx` | VLESS-XHTTP3-NGINX（HTTP/3 QUIC → nginx → UDS → xray） | **由 nginx 持有** | 需先装 nginx ≥1.25.0（含 `--with-http_v3_module`）；xray 只监听 Unix socket |
 | `hysteria2` | Hysteria2（QUIC/UDP） | 需域名（自签亦可） | 弱网/高丢包环境优势；自签证书用**指纹固定（pin）**，非 insecure |
 | `ss2022` | Shadowsocks 2022 | 无需 | ⚠️ **仅用于中转→落地一跳**，不要用于出境段 |
+| `socks5` | SOCKS5 标准 socks 代理（Xray `protocol: "socks"`） | 无需 | ⚠️ **无传输加密**（Xray 官方：不适宜经公网中传输）→ 仅本机/内网/跳板；认证默认 password（可改 noauth）；不参与 chain 落地 |
 
 > **命名提醒**：`h2` 有歧义（HTTP/2？Hysteria2？），故统一为 `vless-xhttp`；Hysteria2 简称 `hy2`。
 
@@ -408,12 +409,12 @@ sudo xray-deploy update-geo [--restart]           # 手动更新；--restart = �
 ```
 proxy/xray-deploy/
 ├── xray-deploy.sh          # 入口：菜单 + 子命令分发
-└── lib/                    # 36 模块
+└── lib/                    # 38 模块
     ├── common.sh service.sh state.sh xray-bin.sh keys.sh registry.sh
     ├── cdn-detect.sh fallback-data.sh fallback.sh sni-check.sh globalping.sh
-    ├── inbound.sh outbound.sh routing.sh chain.sh chain-info.sh ss2022.sh
+    ├── inbound.sh outbound.sh routing.sh chain.sh chain-info.sh ss2022.sh socks5.sh
     ├── proto-wizard.sh xhttp3.sh proto-crud.sh proto-edit.sh
-    ├── client-mihomo.sh client-singbox.sh client-ss2022.sh
+    ├── client-mihomo.sh client-singbox.sh client-ss2022.sh client-socks5.sh
     ├── geo-update.sh geo-timer.sh warp.sh warp-tun.sh warp-cmd.sh warp-endpoint.sh
     └── cmd-lifecycle.sh cmd-upgrade.sh cmd-info.sh cmd-fallback.sh usage.sh menu.sh
 ```

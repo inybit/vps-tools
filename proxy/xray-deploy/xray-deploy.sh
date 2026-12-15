@@ -20,7 +20,7 @@
 
 set -euo pipefail
 
-VERSION="1.19.0"   # 发布新功能时递增（配合 vps-tools 工具约定：新增工具必须支持 -v/-h）
+VERSION="1.20.0"   # 发布新功能时递增（配合 vps-tools 工具约定：新增工具必须支持 -v/-h）
 
 # ============ 路径常量 ============
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -58,9 +58,11 @@ LIB_DIR="${SCRIPT_DIR}/lib"
 . "${LIB_DIR}/client-mihomo.sh"
 . "${LIB_DIR}/client-singbox.sh"
 . "${LIB_DIR}/client-ss2022.sh"
+. "${LIB_DIR}/client-socks5.sh"
 . "${LIB_DIR}/inbound.sh"
 . "${LIB_DIR}/state.sh"
 . "${LIB_DIR}/ss2022.sh"
+. "${LIB_DIR}/socks5.sh"
 . "${LIB_DIR}/outbound.sh"
 . "${LIB_DIR}/warp.sh"
 . "${LIB_DIR}/warp-tun.sh"

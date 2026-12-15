@@ -123,6 +123,23 @@ protocol_to_inbound() {  # $1=协议参数 JSON → 输出 inbound JSON（数组
         }
       }' <<<"$json"
       ;;
+    socks5)
+      # SOCKS5（Xray 协议名 socks）：标准 socks inbound，兼容 SOCKS4/4a/5 + HTTP。
+      # ⚠️ 无传输加密，Xray 官方文档明写「不适宜经公网中传输」→ 仅本机/内网/跳板用途。
+      # auth=password 时 users[].user/pass 必填；auth=noauth 时不写 users（写了反而会被忽略）。
+      # udp=true 时 Xray 需要知道本机 IP 才能回填 UDP ASSOCIATE 地址 → ip 留空由 Xray
+      #   默认取「TCP 连接时的本地 IP」，经 NAT 时可能异常（见官方文档 ip 字段）。
+      jq '{
+        tag: .name, listen: "0.0.0.0", port: .port, protocol: "socks",
+        settings: (
+          { auth: (.auth // "password"), udp: (.udp // false) }
+          + (if (.auth // "password") == "password"
+             then { users: [{ user: .username, pass: .password }] }
+             else {} end)
+        ),
+        sniffing: { enabled: true, destOverride: ["http", "tls", "quic"] }
+      }' <<<"$json"
+      ;;
     *) die "未实现的 inbound 生成: ${type}" ;;
   esac
 }

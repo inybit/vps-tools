@@ -74,6 +74,20 @@ cmd_info() {
       echo "密钥: ${password}"
       echo "⚠️ 本协议定位=【中转机→落地机】一跳（境外↔境外）；"
       echo "   出境段（客户端↔中转）请用 REALITY（SS2022 无 TLS 外观，跨境会被风控）"
+    elif [[ "$type" == "socks5" ]]; then
+      local s5_auth s5_user s5_udp
+      s5_auth="$(jq -r ".protocols[$i].auth // \"password\"" "$STATE_FILE")"
+      s5_user="$(jq -r ".protocols[$i].username // \"\"" "$STATE_FILE")"
+      s5_udp="$(jq -r ".protocols[$i].udp // false" "$STATE_FILE")"
+      echo "传输: TCP+UDP (SOCKS5，标准 socks inbound，兼容 SOCKS4/4a/5 + HTTP)"
+      echo "认证: ${s5_auth}"
+      if [[ "$s5_auth" == "password" ]]; then
+        echo "用户名: ${s5_user}"
+        echo "密码: ${password}"
+      fi
+      [[ "$s5_udp" == "true" ]] && echo "UDP : 已开启 (UDP ASSOCIATE)" || echo "UDP : 关闭"
+      echo "⚠️ socks 无传输加密（Xray 官方：不适宜经公网中传输）——仅本机/内网/跳板用途；"
+      echo "   出境段（客户端↔中转）请用 REALITY"
     else
       echo "UUID: ${uuid}"
     fi
@@ -97,6 +111,10 @@ cmd_info() {
       gen_client_mihomo_hysteria2 "$name" "$ip" "$port" "$password" "$domain" "$brutal_up" "$brutal_down" "$pin_hex" "$pin_pub"
     elif [[ "$type" == "ss2022" ]]; then
       gen_client_mihomo_ss2022 "$name" "$ip" "$port" "$(jq -r ".protocols[$i].method" "$STATE_FILE")" "$password"
+    elif [[ "$type" == "socks5" ]]; then
+      gen_client_mihomo_socks5 "$name" "$ip" "$port" \
+        "$(jq -r ".protocols[$i].username // \"\"" "$STATE_FILE")" \
+        "$password" "$(jq -r ".protocols[$i].udp // false" "$STATE_FILE")"
     else
       gen_client_mihomo "$type" "$name" "$ip" "$port" "$uuid" "$pub" "$sni" "$sid" "$domain" "$path"
     fi
@@ -106,6 +124,10 @@ cmd_info() {
       gen_client_singbox_hysteria2 "$name" "$ip" "$port" "$password" "$domain" "$brutal_up" "$brutal_down" "$pin_hex" "$pin_pub"
     elif [[ "$type" == "ss2022" ]]; then
       gen_client_singbox_ss2022 "$name" "$ip" "$port" "$(jq -r ".protocols[$i].method" "$STATE_FILE")" "$password"
+    elif [[ "$type" == "socks5" ]]; then
+      gen_client_singbox_socks5 "$name" "$ip" "$port" \
+        "$(jq -r ".protocols[$i].username // \"\"" "$STATE_FILE")" \
+        "$password" "$(jq -r ".protocols[$i].udp // false" "$STATE_FILE")"
     else
       gen_client_singbox "$type" "$name" "$ip" "$port" "$uuid" "$pub" "$sni" "$sid" "$domain" "$path"
     fi
